@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://open.er-api.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://open.er-api.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none';" />
   <title>Simple Offline Currency Converter</title>
+  <meta name="description" content="Offline-first multi-currency converter with local rate caching." />
+  <meta property="og:title" content="Simple Offline Currency Converter" />
+  <meta property="og:description" content="Offline-first multi-currency converter with local rate caching." />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -177,6 +180,11 @@
       transform: scale(0.97);
     }
 
+    .btn-icon:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     .btn-primary {
       background: var(--accent);
       color: var(--accent-text);
@@ -202,3 +210,834 @@
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .status-pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .status-pill.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .status-pill.danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .status-meta {
+      color: var(--text-muted);
+      text-align: right;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .currency-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 6px 14px;
+    }
+
+    .currency-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .currency-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .currency-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 116px;
+      flex-shrink: 0;
+    }
+
+    .currency-code-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .currency-flag {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .currency-code {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .currency-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 130px;
+    }
+
+    .currency-rate {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .amount-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .currency-symbol {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .amount-input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: right;
+      padding: 8px 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .currency-card.active .amount-input {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    .btn-remove {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-remove:hover {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .footer-actions {
+      padding: 10px 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quick-amounts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .chip:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 80dvh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-search {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-search input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .modal-list {
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .picker-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .picker-item:hover {
+      background: var(--surface-alt);
+    }
+
+    .picker-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .picker-code {
+      font-weight: 700;
+      font-size: 14px;
+      width: 40px;
+    }
+
+    .picker-name {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .picker-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .picker-badge.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">£$</div>
+        <div>
+          <h1>Simple Offline Currency Converter</h1>
+          <p>Offline-first multi-currency converter</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn" class="btn-icon" type="button" title="Refresh exchange rates">
+          <span aria-hidden="true">↻</span>
+          <span>Refresh</span>
+        </button>
+        <button id="addBtn" class="btn-primary" type="button">+ Currency</button>
+      </div>
+    </header>
+
+    <section class="status-bar" aria-live="polite">
+      <span id="statusPill" class="status-pill warn">Loading rates…</span>
+      <span id="statusMeta" class="status-meta">Checking local cache</span>
+    </section>
+
+    <main id="currencyList" class="currency-list"></main>
+
+    <section class="footer-actions" aria-label="Quick amounts">
+      <div class="quick-amounts" id="quickAmounts">
+        <button class="chip" type="button" data-amount="1">1</button>
+        <button class="chip" type="button" data-amount="10">10</button>
+        <button class="chip" type="button" data-amount="50">50</button>
+        <button class="chip" type="button" data-amount="100">100</button>
+        <button class="chip" type="button" data-amount="1000">1,000</button>
+      </div>
+      <button id="clearBtn" class="btn-icon" type="button">Clear</button>
+    </section>
+  </div>
+
+  <div id="pickerBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="pickerTitle">Select Currencies</h2>
+        <button id="closePickerBtn" class="btn-icon" type="button">Done</button>
+      </div>
+      <div class="modal-search">
+        <input id="pickerSearch" type="search" placeholder="Search code or currency name (e.g. JPY, Euro)…" autocomplete="off" />
+      </div>
+      <div id="pickerList" class="modal-list"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API_URL = 'https://open.er-api.com/v6/latest/USD';
+      const STORAGE_RATES_KEY = 'socc_rates_v1';
+      const STORAGE_SELECTED_KEY = 'socc_selected_v1';
+      const STORAGE_BASE_KEY = 'socc_base_v1';
+      const STORAGE_AMOUNT_KEY = 'socc_amount_v1';
+
+      const CURRENCIES = {
+        USD: { name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
+        EUR: { name: 'Euro', symbol: '€', flag: '🇪🇺' },
+        GBP: { name: 'British Pound', symbol: '£', flag: '🇬🇧' },
+        JPY: { name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵' },
+        CAD: { name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦' },
+        AUD: { name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺' },
+        CHF: { name: 'Swiss Franc', symbol: 'CHF', flag: '🇨🇭' },
+        CNY: { name: 'Chinese Yuan', symbol: '¥', flag: '🇨🇳' },
+        INR: { name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳' },
+        MXN: { name: 'Mexican Peso', symbol: 'MX$', flag: '🇲🇽' },
+        BRL: { name: 'Brazilian Real', symbol: 'R$', flag: '🇧🇷' },
+        KRW: { name: 'South Korean Won', symbol: '₩', flag: '🇰🇷' },
+        SGD: { name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬' },
+        HKD: { name: 'Hong Kong Dollar', symbol: 'HK$', flag: '🇭🇰' },
+        NZD: { name: 'New Zealand Dollar', symbol: 'NZ$', flag: '🇳🇿' },
+        SEK: { name: 'Swedish Krona', symbol: 'kr', flag: '🇸🇪' },
+        NOK: { name: 'Norwegian Krone', symbol: 'kr', flag: '🇳🇴' },
+        DKK: { name: 'Danish Krone', symbol: 'kr', flag: '🇩🇰' },
+        PLN: { name: 'Polish Zloty', symbol: 'zł', flag: '🇵🇱' },
+        ZAR: { name: 'South African Rand', symbol: 'R', flag: '🇿🇦' },
+        TRY: { name: 'Turkish Lira', symbol: '₺', flag: '🇹🇷' },
+        AED: { name: 'UAE Dirham', symbol: 'د.إ', flag: '🇦🇪' },
+        SAR: { name: 'Saudi Riyal', symbol: '﷼', flag: '🇸🇦' },
+        THB: { name: 'Thai Baht', symbol: '฿', flag: '🇹🇭' },
+        MYR: { name: 'Malaysian Ringgit', symbol: 'RM', flag: '🇲🇾' },
+        IDR: { name: 'Indonesian Rupiah', symbol: 'Rp', flag: '🇮🇩' },
+        PHP: { name: 'Philippine Peso', symbol: '₱', flag: '🇵🇭' },
+        VND: { name: 'Vietnamese Dong', symbol: '₫', flag: '🇻🇳' },
+        CZK: { name: 'Czech Koruna', symbol: 'Kč', flag: '🇨🇿' },
+        HUF: { name: 'Hungarian Forint', symbol: 'Ft', flag: '🇭🇺' },
+        ILS: { name: 'Israeli New Shekel', symbol: '₪', flag: '🇮🇱' },
+        CLP: { name: 'Chilean Peso', symbol: 'CLP$', flag: '🇨🇱' },
+        COP: { name: 'Colombian Peso', symbol: 'COP$', flag: '🇨🇴' },
+        TWD: { name: 'New Taiwan Dollar', symbol: 'NT$', flag: '🇹🇼' },
+        ARS: { name: 'Argentine Peso', symbol: 'AR$', flag: '🇦🇷' },
+        EGP: { name: 'Egyptian Pound', symbol: 'E£', flag: '🇪🇬' },
+        NGN: { name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬' },
+        PKR: { name: 'Pakistani Rupee', symbol: '₨', flag: '🇵🇰' },
+        KES: { name: 'Kenyan Shilling', symbol: 'KSh', flag: '🇰🇪' },
+        RON: { name: 'Romanian Leu', symbol: 'lei', flag: '🇷🇴' }
+      };
+
+      const FALLBACK_RATES = {
+        USD: 1, EUR: 0.92, GBP: 0.79, JPY: 151.5, CAD: 1.38, AUD: 1.52,
+        CHF: 0.88, CNY: 7.24, INR: 84.1, MXN: 19.8, BRL: 5.75, KRW: 1380,
+        SGD: 1.34, HKD: 7.78, NZD: 1.66, SEK: 10.6, NOK: 10.9, DKK: 6.86,
+        PLN: 4.02, ZAR: 17.8, TRY: 34.3, AED: 3.67, SAR: 3.75, THB: 34.1,
+        MYR: 4.42, IDR: 15750, PHP: 58.3, VND: 25300, CZK: 23.4, HUF: 376,
+        ILS: 3.72, CLP: 950, COP: 4320, TWD: 32.1, ARS: 995, EGP: 49.2,
+        NGN: 1650, PKR: 278, KES: 129, RON: 4.58
+      };
+
+      const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'IDR', 'CLP', 'HUF']);
+      const DEFAULT_SELECTED = ['GBP', 'USD', 'EUR', 'JPY', 'CAD', 'AUD'];
+
+      let rates = { ...FALLBACK_RATES };
+      let ratesSource = 'fallback';
+      let ratesUpdatedAt = null;
+      let selectedCodes = loadJson(STORAGE_SELECTED_KEY, DEFAULT_SELECTED).filter((c) => CURRENCIES[c]);
+      if (selectedCodes.length === 0) selectedCodes = [...DEFAULT_SELECTED];
+      let activeCode = localStorage.getItem(STORAGE_BASE_KEY) || selectedCodes[0];
+      if (!selectedCodes.includes(activeCode)) activeCode = selectedCodes[0];
+      let activeAmount = parseFloat(localStorage.getItem(STORAGE_AMOUNT_KEY) || '100');
+      if (!Number.isFinite(activeAmount)) activeAmount = 100;
+
+      const listEl = document.getElementById('currencyList');
+      const statusPillEl = document.getElementById('statusPill');
+      const statusMetaEl = document.getElementById('statusMeta');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const addBtn = document.getElementById('addBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const quickAmountsEl = document.getElementById('quickAmounts');
+      const pickerBackdrop = document.getElementById('pickerBackdrop');
+      const pickerSearch = document.getElementById('pickerSearch');
+      const pickerList = document.getElementById('pickerList');
+      const closePickerBtn = document.getElementById('closePickerBtn');
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_SELECTED_KEY, JSON.stringify(selectedCodes));
+          localStorage.setItem(STORAGE_BASE_KEY, activeCode);
+          localStorage.setItem(STORAGE_AMOUNT_KEY, String(activeAmount));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function loadCachedRates() {
+        const cached = loadJson(STORAGE_RATES_KEY, null);
+        if (cached && cached.rates && typeof cached.rates === 'object') {
+          rates = { ...FALLBACK_RATES, ...cached.rates };
+          ratesUpdatedAt = cached.updatedAt || null;
+          ratesSource = 'cached';
+        }
+      }
+
+      function formatValue(value, code) {
+        if (!Number.isFinite(value) || value === 0) return '0';
+        const decimals = ZERO_DECIMAL.has(code) ? 0 : 2;
+        return Number(value.toFixed(decimals)).toString();
+      }
+
+      function formatRate(fromCode, toCode) {
+        const fromRate = rates[fromCode] || 1;
+        const toRate = rates[toCode] || 1;
+        const ratio = toRate / fromRate;
+        const digits = ratio >= 100 ? 2 : ratio >= 1 ? 4 : 6;
+        return `1 ${fromCode} = ${ratio.toFixed(digits)} ${toCode}`;
+      }
+
+      function convert(amount, fromCode, toCode) {
+        const fromRate = rates[fromCode];
+        const toRate = rates[toCode];
+        if (!fromRate || !toRate) return 0;
+        return (amount / fromRate) * toRate;
+      }
+
+      function updateStatusUI(isFetching, errorText) {
+        if (isFetching) {
+          statusPillEl.className = 'status-pill warn';
+          statusPillEl.textContent = 'Updating rates…';
+          statusMetaEl.textContent = 'Fetching from open.er-api.com';
+          return;
+        }
+
+        const isOnline = navigator.onLine;
+        if (ratesSource === 'live') {
+          statusPillEl.className = 'status-pill ok';
+          statusPillEl.textContent = isOnline ? 'Live rates' : 'Offline · Cached';
+        } else if (ratesSource === 'cached') {
+          statusPillEl.className = isOnline ? 'status-pill ok' : 'status-pill warn';
+          statusPillEl.textContent = isOnline ? 'Cached rates' : 'Offline · Cached';
+        } else {
+          statusPillEl.className = 'status-pill warn';
+          statusPillEl.textContent = isOnline ? 'Built-in rates' : 'Offline · Built-in';
+        }
+
+        if (errorText) {
+          statusMetaEl.textContent = errorText;
+        } else if (ratesUpdatedAt) {
+          const dt = new Date(ratesUpdatedAt);
+          statusMetaEl.textContent = `Updated ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        } else {
+          statusMetaEl.textContent = 'Using bundled reference rates';
+        }
+      }
+
+      function renderCurrencies(preserveFocusedCode) {
+        const existingInputs = new Map();
+        listEl.querySelectorAll('.currency-card').forEach((card) => {
+          existingInputs.set(card.dataset.code, card);
+        });
+
+        const sameOrder =
+          existingInputs.size === selectedCodes.length &&
+          selectedCodes.every((code, idx) => listEl.children[idx]?.dataset.code === code);
+
+        if (sameOrder) {
+          selectedCodes.forEach((code) => {
+            const card = existingInputs.get(code);
+            if (!card) return;
+            card.classList.toggle('active', code === activeCode);
+            const rateEl = card.querySelector('.currency-rate');
+            if (rateEl) {
+              rateEl.textContent = code === activeCode ? 'Base input' : formatRate(activeCode, code);
+            }
+            const input = card.querySelector('.amount-input');
+            if (input && code !== preserveFocusedCode) {
+              const val = code === activeCode ? activeAmount : convert(activeAmount, activeCode, code);
+              input.value = activeAmount === 0 && code === activeCode && input.value === '' ? '' : formatValue(val, code);
+            }
+          });
+          return;
+        }
+
+        listEl.textContent = '';
+
+        selectedCodes.forEach((code) => {
+          const info = CURRENCIES[code] || { name: code, symbol: code, flag: '🏳️' };
+          const card = document.createElement('div');
+          card.className = 'currency-card' + (code === activeCode ? ' active' : '');
+          card.dataset.code = code;
+
+          const meta = document.createElement('div');
+          meta.className = 'currency-meta';
+
+          const codeRow = document.createElement('div');
+          codeRow.className = 'currency-code-row';
+
+          const flag = document.createElement('span');
+          flag.className = 'currency-flag';
+          flag.setAttribute('aria-hidden', 'true');
+          flag.textContent = info.flag;
+
+          const codeSpan = document.createElement('span');
+          codeSpan.className = 'currency-code';
+          codeSpan.textContent = code;
+
+          codeRow.append(flag, codeSpan);
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'currency-name';
+          nameSpan.textContent = info.name;
+
+          const rateSpan = document.createElement('span');
+          rateSpan.className = 'currency-rate';
+          rateSpan.textContent = code === activeCode ? 'Base input' : formatRate(activeCode, code);
+
+          meta.append(codeRow, nameSpan, rateSpan);
+
+          const amountWrap = document.createElement('div');
+          amountWrap.className = 'amount-wrap';
+
+          const symbolSpan = document.createElement('span');
+          symbolSpan.className = 'currency-symbol';
+          symbolSpan.textContent = info.symbol;
+
+          const input = document.createElement('input');
+          input.className = 'amount-input';
+          input.type = 'text';
+          input.inputMode = 'decimal';
+          input.setAttribute('aria-label', `${info.name} amount`);
+          const initialVal = code === activeCode ? activeAmount : convert(activeAmount, activeCode, code);
+          input.value = formatValue(initialVal, code);
+
+          input.addEventListener('focus', () => {
+            if (activeCode !== code) {
+              activeAmount = convert(activeAmount, activeCode, code);
+              activeCode = code;
+              saveState();
+              renderCurrencies(code);
+            }
+            input.select();
+          });
+
+          input.addEventListener('input', () => {
+            const sanitized = input.value.replace(/[^0-9.]/g, '');
+            const parsed = parseFloat(sanitized);
+            activeCode = code;
+            activeAmount = Number.isFinite(parsed) ? parsed : 0;
+            saveState();
+            renderCurrencies(code);
+          });
+
+          amountWrap.append(symbolSpan, input);
+          card.append(meta, amountWrap);
+
+          if (selectedCodes.length > 2) {
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'btn-remove';
+            removeBtn.type = 'button';
+            removeBtn.title = `Remove ${code}`;
+            removeBtn.setAttribute('aria-label', `Remove ${code}`);
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => {
+              selectedCodes = selectedCodes.filter((c) => c !== code);
+              if (activeCode === code) {
+                activeCode = selectedCodes[0];
+              }
+              saveState();
+              renderCurrencies();
+            });
+            card.append(removeBtn);
+          }
+
+          listEl.append(card);
+        });
+      }
+
+      function renderPicker() {
+        const q = pickerSearch.value.trim().toLowerCase();
+        pickerList.textContent = '';
+
+        const codes = Object.keys(CURRENCIES).filter((code) => {
+          if (!q) return true;
+          const info = CURRENCIES[code];
+          return code.toLowerCase().includes(q) || info.name.toLowerCase().includes(q);
+        });
+
+        if (codes.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-msg';
+          empty.textContent = 'No matching currencies found.';
+          pickerList.append(empty);
+          return;
+        }
+
+        codes.forEach((code) => {
+          const info = CURRENCIES[code];
+          const isSelected = selectedCodes.includes(code);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'picker-item';
+
+          const left = document.createElement('div');
+          left.className = 'picker-left';
+
+          const flag = document.createElement('span');
+          flag.className = 'currency-flag';
+          flag.textContent = info.flag;
+
+          const codeEl = document.createElement('span');
+          codeEl.className = 'picker-code';
+          codeEl.textContent = code;
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'picker-name';
+          nameEl.textContent = info.name;
+
+          left.append(flag, codeEl, nameEl);
+
+          const badge = document.createElement('span');
+          badge.className = 'picker-badge' + (isSelected ? ' selected' : '');
+          badge.textContent = isSelected ? 'Added' : 'Add';
+
+          btn.append(left, badge);
+          btn.addEventListener('click', () => {
+            if (isSelected) {
+              if (selectedCodes.length > 2) {
+                selectedCodes = selectedCodes.filter((c) => c !== code);
+                if (activeCode === code) activeCode = selectedCodes[0];
+              }
+            } else {
+              selectedCodes.push(code);
+            }
+            saveState();
+            renderCurrencies();
+            renderPicker();
+          });
+
+          pickerList.append(btn);
+        });
+      }
+
+      async function fetchLiveRates() {
+        if (!navigator.onLine) {
+          updateStatusUI(false, 'Offline — using saved rates');
+          return;
+        }
+
+        refreshBtn.disabled = true;
+        updateStatusUI(true);
+
+        try {
+          const response = await fetch(API_URL, { cache: 'no-store' });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          if (data && data.result === 'success' && data.rates) {
+            rates = { ...FALLBACK_RATES, ...data.rates };
+            ratesUpdatedAt = Date.now();
+            ratesSource = 'live';
+            try {
+              localStorage.setItem(
+                STORAGE_RATES_KEY,
+                JSON.stringify({ rates, updatedAt: ratesUpdatedAt })
+              );
+            } catch {
+              // Ignore storage errors
+            }
+            updateStatusUI(false);
+            renderCurrencies();
+          } else {
+            throw new Error('Unexpected rate response');
+          }
+        } catch {
+          updateStatusUI(false, ratesUpdatedAt ? 'Could not refresh — using cached rates' : 'Offline — using built-in rates');
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      }
+
+      refreshBtn.addEventListener('click', fetchLiveRates);
+
+      addBtn.addEventListener('click', () => {
+        pickerSearch.value = '';
+        renderPicker();
+        pickerBackdrop.classList.add('open');
+        pickerSearch.focus();
+      });
+
+      closePickerBtn.addEventListener('click', () => {
+        pickerBackdrop.classList.remove('open');
+      });
+
+      pickerBackdrop.addEventListener('click', (event) => {
+        if (event.target === pickerBackdrop) {
+          pickerBackdrop.classList.remove('open');
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && pickerBackdrop.classList.contains('open')) {
+          pickerBackdrop.classList.remove('open');
+        }
+      });
+
+      pickerSearch.addEventListener('input', renderPicker);
+
+      clearBtn.addEventListener('click', () => {
+        activeAmount = 0;
+        saveState();
+        renderCurrencies();
+      });
+
+      quickAmountsEl.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-amount]');
+        if (!chip) return;
+        const val = parseFloat(chip.dataset.amount);
+        if (Number.isFinite(val)) {
+          activeAmount = val;
+          saveState();
+          renderCurrencies();
+        }
+      });
+
+      window.addEventListener('online', () => {
+        updateStatusUI(false);
+        fetchLiveRates();
+      });
+
+      window.addEventListener('offline', () => {
+        updateStatusUI(false);
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      loadCachedRates();
+      renderCurrencies();
+      updateStatusUI(false);
+
+      const isStale = !ratesUpdatedAt || Date.now() - ratesUpdatedAt > 6 * 60 * 60 * 1000;
+      if (isStale) {
+        fetchLiveRates();
+      }
+    })();
+  </script>
+</body>
+</html>

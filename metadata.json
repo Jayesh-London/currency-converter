@@ -1,0 +1,5 @@
+{
+  "name": "Simple Offline Currency Converter",
+  "description": "Offline-first multi-currency converter with local rate caching.",
+  "requestFramePermissions": []
+}
