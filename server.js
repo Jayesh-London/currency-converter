@@ -13,10 +13,18 @@ const ALLOWED_FILES = new Set([
   '/index.html',
   '/manifest.json',
   '/sw.js',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
 ]);
 
 app.use((req, res, next) => {
   if (req.path === '/' || ALLOWED_FILES.has(req.path)) {
+    if (req.path === '/manifest.json') {
+      res.type('application/manifest+json');
+    }
     return next();
   }
   return res.status(404).send('Not found');

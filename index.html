@@ -14,7 +14,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Currency" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Ctext x='96' y='118' font-size='84' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'%3E%C2%A3%24%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 
   <style>
     :root {
@@ -170,6 +172,10 @@
       align-items: center;
       gap: 5px;
       transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    [hidden] {
+      display: none !important;
     }
 
     .btn-icon:hover {
@@ -537,6 +543,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="installBtn" class="btn-icon" type="button" title="Install as an app" hidden>
+          <span aria-hidden="true">⬇</span>
+          <span>Install</span>
+        </button>
         <button id="refreshBtn" class="btn-icon" type="button" title="Refresh exchange rates">
           <span aria-hidden="true">↻</span>
           <span>Refresh</span>
@@ -574,6 +584,22 @@
         <input id="pickerSearch" type="search" placeholder="Search code or currency name (e.g. JPY, Euro)…" autocomplete="off" />
       </div>
       <div id="pickerList" class="modal-list"></div>
+    </div>
+  </div>
+
+  <div id="iosInstallBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="iosInstallTitle">Install on iPhone / iPad</h2>
+        <button id="closeIosInstallBtn" class="btn-icon" type="button">Close</button>
+      </div>
+      <div style="padding: 16px; font-size: 14px; line-height: 1.5; color: var(--text);">
+        <p style="margin: 0 0 10px;">To install this app on your home screen:</p>
+        <ol style="margin: 0; padding-left: 20px; color: var(--text-muted);">
+          <li style="margin-bottom: 6px;">Tap the <strong style="color: var(--text);">Share</strong> button in Safari.</li>
+          <li>Scroll down and tap <strong style="color: var(--text);">Add to Home Screen</strong>.</li>
+        </ol>
+      </div>
     </div>
   </div>
 
@@ -989,9 +1015,66 @@
         }
       });
 
+      const installBtn = document.getElementById('installBtn');
+      const iosInstallBackdrop = document.getElementById('iosInstallBackdrop');
+      const closeIosInstallBtn = document.getElementById('closeIosInstallBtn');
+      let deferredInstallPrompt = null;
+
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && pickerBackdrop.classList.contains('open')) {
-          pickerBackdrop.classList.remove('open');
+        if (event.key === 'Escape') {
+          if (pickerBackdrop.classList.contains('open')) {
+            pickerBackdrop.classList.remove('open');
+          }
+          if (iosInstallBackdrop.classList.contains('open')) {
+            iosInstallBackdrop.classList.remove('open');
+          }
+        }
+      });
+
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+      if (!isStandalone && isIOS) {
+        installBtn.hidden = false;
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (!isStandalone) {
+          installBtn.hidden = false;
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.hidden = true;
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          await deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            installBtn.hidden = true;
+          }
+          return;
+        }
+        if (isIOS) {
+          iosInstallBackdrop.classList.add('open');
+        }
+      });
+
+      closeIosInstallBtn.addEventListener('click', () => {
+        iosInstallBackdrop.classList.remove('open');
+      });
+
+      iosInstallBackdrop.addEventListener('click', (event) => {
+        if (event.target === iosInstallBackdrop) {
+          iosInstallBackdrop.classList.remove('open');
         }
       });
 
@@ -1025,7 +1108,7 @@
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
         });
       }
 
