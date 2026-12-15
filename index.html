@@ -107,6 +107,12 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
+      flex: 1;
+    }
+
+    .brand-text {
+      min-width: 0;
+      flex: 1;
     }
 
     .brand-badge {
@@ -170,7 +176,9 @@
       font-weight: 600;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
+      white-space: nowrap;
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
@@ -192,20 +200,45 @@
     }
 
     .btn-primary {
+      height: 36px;
       background: var(--accent);
       color: var(--accent-text);
       font-weight: 600;
       border-radius: var(--radius-sm);
-      padding: 10px 14px;
+      padding: 0 12px;
       font-size: 13px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      white-space: nowrap;
     }
 
     .btn-primary:hover {
       filter: brightness(1.06);
+    }
+
+    @media (max-width: 520px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 10px 14px;
+      }
+
+      .brand h1 {
+        font-size: 15px;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .header-actions .btn-icon,
+      .header-actions .btn-primary {
+        flex: 1;
+      }
     }
 
     .status-bar {
@@ -266,12 +299,12 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 12px 14px;
+      padding: 12px 12px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       box-shadow: var(--shadow);
-      transition: border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
 
     .currency-card.active {
@@ -279,10 +312,75 @@
       background: var(--accent-soft);
     }
 
+    .currency-card.dragging {
+      position: relative;
+      z-index: 15;
+      border-color: var(--accent);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+      transition: none;
+      user-select: none;
+      opacity: 0.96;
+    }
+
+    .reorder-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      flex-shrink: 0;
+    }
+
+    .btn-reorder {
+      width: 24px;
+      height: 18px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      line-height: 1;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .btn-reorder:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .btn-reorder:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    .drag-handle {
+      width: 24px;
+      height: 20px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      letter-spacing: -1px;
+      line-height: 1;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .drag-handle:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
     .currency-meta {
       display: flex;
       flex-direction: column;
-      min-width: 116px;
+      min-width: 104px;
       flex-shrink: 0;
     }
 
@@ -310,7 +408,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 130px;
+      max-width: 122px;
     }
 
     .currency-rate {
@@ -370,6 +468,40 @@
     .btn-remove:hover {
       background: var(--danger-bg);
       color: var(--danger-text);
+    }
+
+    @media (max-width: 440px) {
+      .currency-list {
+        padding: 6px 10px;
+      }
+
+      .currency-card {
+        padding: 10px 8px;
+        gap: 7px;
+      }
+
+      .currency-meta {
+        min-width: 86px;
+        max-width: 104px;
+      }
+
+      .currency-name {
+        max-width: 96px;
+      }
+
+      .currency-symbol {
+        font-size: 13px;
+      }
+
+      .amount-input {
+        font-size: 18px;
+        padding: 8px 8px;
+      }
+
+      .btn-remove {
+        width: 24px;
+        height: 24px;
+      }
     }
 
     .footer-actions {
@@ -537,7 +669,7 @@
     <header>
       <div class="brand">
         <div class="brand-badge" aria-hidden="true">£$</div>
-        <div>
+        <div class="brand-text">
           <h1>Simple Offline Currency Converter</h1>
           <p>Offline-first multi-currency converter</p>
         </div>
@@ -770,6 +902,90 @@
         }
       }
 
+      function moveCurrency(code, delta) {
+        const index = selectedCodes.indexOf(code);
+        const nextIndex = index + delta;
+        if (index === -1 || nextIndex < 0 || nextIndex >= selectedCodes.length) return;
+        const updated = [...selectedCodes];
+        const [item] = updated.splice(index, 1);
+        updated.splice(nextIndex, 0, item);
+        selectedCodes = updated;
+        saveState();
+        renderCurrencies();
+      }
+
+      function syncReorderButtonStates() {
+        const cards = Array.from(listEl.querySelectorAll('.currency-card'));
+        cards.forEach((card, idx) => {
+          const upBtn = card.querySelector('.btn-move-up');
+          const downBtn = card.querySelector('.btn-move-down');
+          if (upBtn) upBtn.disabled = idx === 0;
+          if (downBtn) downBtn.disabled = idx === cards.length - 1;
+        });
+      }
+
+      function attachDragReorder(handle, card, code) {
+        handle.addEventListener('pointerdown', (startEvent) => {
+          if (startEvent.button !== 0 && startEvent.pointerType === 'mouse') return;
+          startEvent.preventDefault();
+          handle.setPointerCapture(startEvent.pointerId);
+
+          let baseY = startEvent.clientY;
+          card.classList.add('dragging');
+
+          const onPointerMove = (moveEvent) => {
+            const dy = moveEvent.clientY - baseY;
+            card.style.transform = `translateY(${dy}px)`;
+
+            const cardRect = card.getBoundingClientRect();
+            const cardMidY = cardRect.top + cardRect.height / 2;
+
+            const prev = card.previousElementSibling;
+            if (prev) {
+              const prevRect = prev.getBoundingClientRect();
+              if (cardMidY < prevRect.top + prevRect.height / 2) {
+                const beforeTop = card.offsetTop;
+                listEl.insertBefore(card, prev);
+                const afterTop = card.offsetTop;
+                baseY += afterTop - beforeTop;
+                card.style.transform = `translateY(${moveEvent.clientY - baseY}px)`;
+                selectedCodes = Array.from(listEl.children).map((el) => el.dataset.code);
+                syncReorderButtonStates();
+              }
+            }
+
+            const next = card.nextElementSibling;
+            if (next) {
+              const nextRect = next.getBoundingClientRect();
+              if (cardMidY > nextRect.top + nextRect.height / 2) {
+                const beforeTop = card.offsetTop;
+                listEl.insertBefore(next, card);
+                const afterTop = card.offsetTop;
+                baseY += afterTop - beforeTop;
+                card.style.transform = `translateY(${moveEvent.clientY - baseY}px)`;
+                selectedCodes = Array.from(listEl.children).map((el) => el.dataset.code);
+                syncReorderButtonStates();
+              }
+            }
+          };
+
+          const cleanup = () => {
+            card.classList.remove('dragging');
+            card.style.transform = '';
+            handle.removeEventListener('pointermove', onPointerMove);
+            handle.removeEventListener('pointerup', cleanup);
+            handle.removeEventListener('pointercancel', cleanup);
+            selectedCodes = Array.from(listEl.children).map((el) => el.dataset.code);
+            saveState();
+            syncReorderButtonStates();
+          };
+
+          handle.addEventListener('pointermove', onPointerMove);
+          handle.addEventListener('pointerup', cleanup);
+          handle.addEventListener('pointercancel', cleanup);
+        });
+      }
+
       function renderCurrencies(preserveFocusedCode) {
         const existingInputs = new Map();
         listEl.querySelectorAll('.currency-card').forEach((card) => {
@@ -795,16 +1011,47 @@
               input.value = activeAmount === 0 && code === activeCode && input.value === '' ? '' : formatValue(val, code);
             }
           });
+          syncReorderButtonStates();
           return;
         }
 
         listEl.textContent = '';
 
-        selectedCodes.forEach((code) => {
+        selectedCodes.forEach((code, idx) => {
           const info = CURRENCIES[code] || { name: code, symbol: code, flag: '🏳️' };
           const card = document.createElement('div');
           card.className = 'currency-card' + (code === activeCode ? ' active' : '');
           card.dataset.code = code;
+
+          const reorderControls = document.createElement('div');
+          reorderControls.className = 'reorder-controls';
+
+          const upBtn = document.createElement('button');
+          upBtn.className = 'btn-reorder btn-move-up';
+          upBtn.type = 'button';
+          upBtn.disabled = idx === 0;
+          upBtn.title = `Move ${code} up`;
+          upBtn.setAttribute('aria-label', `Move ${code} up`);
+          upBtn.textContent = '▲';
+          upBtn.addEventListener('click', () => moveCurrency(code, -1));
+
+          const dragHandle = document.createElement('span');
+          dragHandle.className = 'drag-handle';
+          dragHandle.title = `Drag to reorder ${code}`;
+          dragHandle.setAttribute('aria-label', `Drag to reorder ${code}`);
+          dragHandle.textContent = '⋮⋮';
+          attachDragReorder(dragHandle, card, code);
+
+          const downBtn = document.createElement('button');
+          downBtn.className = 'btn-reorder btn-move-down';
+          downBtn.type = 'button';
+          downBtn.disabled = idx === selectedCodes.length - 1;
+          downBtn.title = `Move ${code} down`;
+          downBtn.setAttribute('aria-label', `Move ${code} down`);
+          downBtn.textContent = '▼';
+          downBtn.addEventListener('click', () => moveCurrency(code, 1));
+
+          reorderControls.append(upBtn, dragHandle, downBtn);
 
           const meta = document.createElement('div');
           meta.className = 'currency-meta';
@@ -868,7 +1115,7 @@
           });
 
           amountWrap.append(symbolSpan, input);
-          card.append(meta, amountWrap);
+          card.append(reorderControls, meta, amountWrap);
 
           if (selectedCodes.length > 2) {
             const removeBtn = document.createElement('button');
